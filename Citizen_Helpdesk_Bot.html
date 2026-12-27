@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Citizen Helpdesk Bot</title>
+<!-- ===== PART 1: CSS ===== -->
+<style>
+  :root { --bg:#faf8f3; --panel:#ffffff; --panel2:#f1ede4; --line:#d9d3c5; --text:#1d2433; --muted:#5d6577;
+          --a1:#14305f; --a2:#c4620a; --ok:#2f7d3b; --warn:#a85e00; --head:#14305f; --headtx:#ffffff; --btntx:#ffffff; --bubu:#14305f; }
+  [data-theme="dark"] { --bg:#17181a; --panel:#212326; --panel2:#2a2d31; --line:#3a3e44; --text:#e9e6df; --muted:#a39f95;
+          --a1:#e0a030; --a2:#e0a030; --ok:#7bc47f; --warn:#e0a030; --head:#101113; --headtx:#e9e6df; --btntx:#17181a; --bubu:#3b4a63; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI", Roboto, Arial, sans-serif; font-size:16px; line-height:1.55; }
+  h1, h2, .logo { font-family:Georgia, "Times New Roman", serif; }
+  a { color:var(--a1); } [data-theme="dark"] a { color:var(--a2); }
+
+  .top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:16px; padding:10px 24px; flex-wrap:wrap;
+         background:var(--head); color:var(--headtx); border-bottom:4px solid var(--a2); }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; }
+  .logo span { background:var(--a2); color:#fff; width:34px; height:34px; display:grid; place-items:center; font:700 14px Arial; border-radius:3px; }
+  .logo small { font:400 12px "Segoe UI", Arial; opacity:.75; margin-left:4px; }
+  .nav { display:flex; gap:2px; margin-left:auto; flex-wrap:wrap; }
+  .nav button, .tbtn { background:none; border:0; color:var(--headtx); opacity:.8; padding:9px 13px; cursor:pointer; font:inherit; font-size:15px; border-bottom:3px solid transparent; }
+  .nav button:hover, .tbtn:hover { opacity:1; }
+  .nav button.active { opacity:1; border-bottom-color:var(--a2); font-weight:600; }
+  .tbtn { border:1px solid rgba(255,255,255,.35); border-radius:3px; font-size:13px; padding:5px 10px; opacity:.9; }
+
+  main { max-width:1020px; margin:0 auto; padding:26px 20px 40px; }
+  .page { display:none; } .page.show { display:block; }
+  h2 { margin:0 0 4px; font-size:26px; color:var(--a1); } [data-theme="dark"] h2 { color:var(--text); }
+  .sub { color:var(--muted); margin:0 0 18px; }
+
+  .hero { padding:28px 28px 26px; background:var(--panel); border:1px solid var(--line); border-left:6px solid var(--a2); margin-bottom:26px; }
+  .hero h1 { margin:0 0 10px; font-size:30px; line-height:1.25; color:var(--a1); max-width:680px; } [data-theme="dark"] .hero h1 { color:var(--text); }
+  .hero p { color:var(--muted); max-width:640px; margin:0 0 18px; }
+  .btn { border:1px solid var(--a1); background:var(--a1); color:var(--btntx); padding:10px 20px; font:600 15px "Segoe UI", Arial; cursor:pointer; border-radius:3px; }
+  .btn:hover { filter:brightness(1.15); }
+  .btn.ghost { background:transparent; color:var(--a1); margin-left:8px; } [data-theme="dark"] .btn.ghost { color:var(--a2); border-color:var(--a2); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:24px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:3px; padding:16px; }
+  .cat { cursor:pointer; border-left:4px solid var(--a2); } .cat:hover { background:var(--panel2); }
+  .cat .ic:empty { display:none; } .cat b { display:block; font-size:16px; } .cat small { color:var(--muted); }
+  .stat { text-align:left; border-top:3px solid var(--a1); } .stat b { font:700 30px Georgia, serif; display:block; color:var(--a1); } [data-theme="dark"] .stat b { color:var(--a2); }
+  .stat small { color:var(--muted); }
+
+  .chatWrap { display:grid; grid-template-columns:1fr 240px; gap:14px; }
+  @media (max-width:800px) { .chatWrap { grid-template-columns:1fr; } .top { padding:10px 14px; } }
+  .chat { display:flex; flex-direction:column; height:580px; padding:0; overflow:hidden; }
+  .chatHead { padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel2); display:flex; align-items:center; gap:10px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok); margin-right:4px; }
+  #chatBox { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; background:var(--bg); }
+  .row { display:flex; gap:9px; max-width:88%; } .row.user { align-self:flex-end; flex-direction:row-reverse; }
+  .av { width:32px; height:32px; flex:none; display:grid; place-items:center; font:700 11px Arial; background:var(--a1); color:var(--btntx); border-radius:3px; }
+  .row.user .av { background:var(--muted); color:#fff; }
+  .bubble { padding:10px 14px; background:var(--panel); border:1px solid var(--line); border-radius:3px; }
+  .row.user .bubble { background:var(--bubu); color:#fff; border-color:var(--bubu); }
+  .bubble.warn { border-left:4px solid var(--warn); background:var(--panel2); }
+  .meta { margin-top:8px; font-size:12.5px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .tag { padding:1px 8px; border:1px solid var(--ok); color:var(--ok); font-weight:600; border-radius:2px; } .tag.low { border-color:var(--warn); color:var(--warn); }
+  .typing span { display:inline-block; width:6px; height:6px; margin-right:3px; border-radius:50%; background:var(--muted); animation:blink 1s infinite; }
+  .typing span:nth-child(2){animation-delay:.2s} .typing span:nth-child(3){animation-delay:.4s}
+  @keyframes blink { 0%,100%{opacity:.25} 50%{opacity:1} }
+  .chips { padding:8px 16px; display:flex; gap:7px; flex-wrap:wrap; }
+  .chip { background:var(--panel); border:1px solid var(--line); color:var(--text); padding:5px 11px; font:inherit; font-size:13px; cursor:pointer; border-radius:2px; }
+  .chip:hover, .chip.on { border-color:var(--a1); background:var(--panel2); } .chip.on { font-weight:600; }
+  .inputRow { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); background:var(--panel2); }
+  input[type=text], input[type=search] { flex:1; background:var(--panel); color:var(--text); border:1px solid var(--line); padding:10px 12px; font:inherit; border-radius:3px; outline:none; }
+  input:focus { border-color:var(--a1); }
+
+  details { background:var(--panel); border:1px solid var(--line); border-radius:3px; margin-bottom:8px; padding:12px 16px; }
+  summary { cursor:pointer; font-weight:600; } details[open] { border-left:4px solid var(--a2); }
+  details p { color:var(--muted); margin:10px 0 6px; }
+
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:18px; }
+  .step .n { width:28px; height:28px; display:grid; place-items:center; font-weight:700; margin-bottom:8px; background:var(--a1); color:var(--btntx); border-radius:50%; }
+  .step small { color:var(--muted); display:block; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); } th { color:var(--muted); }
+  .bar { height:8px; background:var(--panel2); min-width:90px; } .bar i { display:block; height:100%; background:var(--a1); }
+  code { background:var(--panel2); padding:1px 6px; border-radius:2px; font-size:13px; }
+  .side h4 { margin:0 0 10px; font-family:Georgia, serif; } .side p { margin:6px 0; color:var(--muted); font-size:14px; } .side b { color:var(--text); }
+  footer { border-top:1px solid var(--line); text-align:center; color:var(--muted); font-size:13px; padding:18px; }
+</style>
+</head>
+
+<!-- ===== PART 2: HTML ===== -->
+<body>
+<div class="top">
+  <div class="logo"><span>CH</span> Citizen Helpdesk Bot <small>Government service FAQs</small></div>
+  <div class="nav" id="nav">
+    <button class="active" onclick="showPage('home')">Home</button>
+    <button onclick="showPage('chat')">Ask the Bot</button>
+    <button onclick="showPage('faq')">Browse FAQs</button>
+    <button onclick="showPage('how')">How it works</button>
+  </div>
+  <button class="tbtn" id="themeBtn" onclick="toggleTheme()">Dark mode</button>
+</div>
+
+<main>
+  <!-- HOME -->
+  <div id="home" class="page show">
+    <div class="hero">
+      <h1>Get answers to government service questions, in English or Hinglish.</h1>
+      <p>Ask about certificates, Aadhaar, licences, passport and more. The bot answers only from its FAQ list and links the official source. If it is not sure, it says so instead of guessing.</p>
+      <button class="btn" onclick="showPage('chat')">Start asking</button>
+      <button class="btn ghost" onclick="showPage('faq')">Browse all FAQs</button>
+    </div>
+    <h2>Popular topics</h2><p class="sub">Click a topic to see its questions.</p>
+    <div class="grid" id="catCards"></div>
+    <div class="grid" id="homeStats"></div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chat" class="page">
+    <h2>Ask the Bot</h2><p class="sub">Type your question or tap a suggestion.</p>
+    <div class="chatWrap">
+      <div class="card chat">
+        <div class="chatHead"><div class="av">CH</div><div><b>Helpdesk Assistant</b><br><small style="color:var(--muted)"><span class="dot"></span> Online | FAQ-based answers only</small></div></div>
+        <div id="chatBox"></div>
+        <div class="chips" id="suggest"></div>
+        <div class="inputRow"><input type="text" id="questionInput" placeholder="e.g. aadhaar address update kaise kare?">
+          <button class="btn" onclick="sendQuestion()">Send</button></div>
+      </div>
+      <div class="card side">
+        <h4>Session summary</h4>
+        <p>Questions asked: <b id="sTotal">0</b></p><p>Answered: <b id="sAns">0</b></p><p>Fallback: <b id="sFall">0</b></p>
+        <hr style="border-color:var(--line)">
+        <p>Confidence needed: <b id="sThr">45%</b></p>
+        <p style="font-size:12px">Change it on the "How it works" page.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ BROWSER -->
+  <div id="faq" class="page">
+    <h2>Browse FAQs</h2><p class="sub">All verified questions the bot can answer.</p>
+    <input type="search" id="faqSearch" placeholder="Search FAQs..." oninput="showFaqs()" style="width:100%;margin-bottom:12px">
+    <div class="chips" id="faqCats" style="padding:0 0 14px"></div>
+    <div id="faqList"></div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div id="how" class="page">
+    <h2>How it works</h2><p class="sub">Four steps happen every time you ask a question.</p>
+    <div class="steps">
+      <div class="card step"><div class="n">1</div><b>Clean</b><small>Lowercase, remove punctuation and common words, fix spellings.</small></div>
+      <div class="card step"><div class="n">2</div><b>Weight</b><small>TF-IDF gives rare, useful words more weight.</small></div>
+      <div class="card step"><div class="n">3</div><b>Compare</b><small>Cosine similarity scores the question against every FAQ.</small></div>
+      <div class="card step"><div class="n">4</div><b>Decide</b><small>Score at or above threshold: answer. Below: fallback.</small></div>
+    </div>
+    <div class="card" id="liveSteps">Ask a question on the "Ask the Bot" page and the working appears here.</div>
+    <div class="card" style="margin-top:14px"><b>Confidence threshold</b>
+      <p class="sub" style="margin:4px 0 10px">Lower = answers more often but may be wrong. Higher = safer but refuses more.</p>
+      <input type="range" id="thr" min="0.1" max="0.9" step="0.05" value="0.45" oninput="changeThreshold()" style="width:100%">
+      <p>Current threshold: <b id="thrText">0.45</b></p></div>
+  </div>
+</main>
+<footer>AI Bot for Public Queries.</footer>
+
+<!-- ===== PART 3: JavaScript ===== -->
+<script>
+var categories = [
+  { name:"Certificates", icon:"" }, { name:"Aadhaar", icon:"" }, { name:"Transport", icon:"" },
+  { name:"Identity", icon:"" }, { name:"Elections", icon:"" }, { name:"Welfare", icon:"" }, { name:"Taxes and Money", icon:"" }, { name:"Grievances", icon:"" }
+];
+var faqs = [
+  { cat:"Certificates", q:"How to apply for a birth certificate?", variants:["birth certificate kaise banwaye","janam praman patra online apply"],
+    answer:"Register the birth within 21 days at the local registrar. Apply on your state Civil Registration System portal and upload the hospital report.", source:"https://crsorgi.gov.in" },
+  { cat:"Certificates", q:"How to get a death certificate?", variants:["death certificate kaise banwaye","mrityu praman patra apply"],
+    answer:"Report the death to the local registrar within 21 days with hospital or cremation proof and the informant's ID on the state CRS portal.", source:"https://crsorgi.gov.in" },
+  { cat:"Aadhaar", q:"How to update address in Aadhaar card?", variants:["aadhaar address change kaise kare","aadhar address update online"],
+    answer:"Log in to the UIDAI Self-Service Update Portal, choose Update Address, upload a valid address proof and submit.", source:"https://uidai.gov.in" },
+  { cat:"Aadhaar", q:"How to download e-Aadhaar?", variants:["aadhaar download kaise kare","aadhar card download online"],
+    answer:"On the UIDAI website choose Download Aadhaar, enter your Aadhaar or VID, verify the OTP and download the password-protected PDF.", source:"https://uidai.gov.in" },
+  { cat:"Transport", q:"How to renew a driving licence online?", variants:["driving licence renew kaise kare","dl renewal online"],
+    answer:"Open the Parivahan Sarathi portal, choose Driving Licence services, then Renewal. Fill the details, pay the fee and book a slot if asked.", source:"https://parivahan.gov.in" },
+  { cat:"Identity", q:"How to apply for a PAN card?", variants:["pan card kaise banwaye","new pan apply online"],
+    answer:"Apply on the NSDL or UTIITSL portal using Form 49A with ID, address and date-of-birth proof, and pay the fee.", source:"https://www.incometax.gov.in" },
+  { cat:"Identity", q:"How to apply for a passport?", variants:["passport kaise banwaye","passport apply online"],
+    answer:"Register on the Passport Seva portal, fill the form, pay the fee and book an appointment at a Passport Seva Kendra.", source:"https://www.passportindia.gov.in" },
+  { cat:"Elections", q:"How to register as a new voter?", variants:["voter id kaise banwaye","new voter registration online"],
+    answer:"Fill Form 6 on the Voters' Service Portal with age proof and address proof. The Booth Level Officer will verify it.", source:"https://voters.eci.gov.in" },
+  { cat:"Welfare", q:"How to apply for a ration card?", variants:["ration card kaise banwaye","naya ration card apply"],
+    answer:"Ration cards are issued by state food departments. Apply on your state food and civil supplies portal or at the nearest ration office.", source:"https://nfsa.gov.in" }
+];
+
+/* 22 more FAQs. Format: [category, question, [two variants], answer, source]. Sample answers: verify each against its source. */
+var MORE = [
+ ["Certificates","How to register a marriage and get a marriage certificate?",["marriage certificate kaise banwaye","shadi ka praman patra apply"],"Marriage is registered at the local marriage registrar or sub-registrar office. Many states have an online form: fill it in, upload age and address proof and photographs, then visit with both spouses and witnesses on the given slot.","https://www.india.gov.in"],
+ ["Certificates","How to apply for a caste certificate?",["caste certificate kaise banwaye","jati praman patra online apply"],"Apply on your state's e-district or Seva portal, or at the tehsil office, with ID, address proof and a document showing your caste. A revenue officer verifies the details before the certificate is issued.","https://www.india.gov.in"],
+ ["Certificates","How to apply for an income certificate?",["income certificate kaise banwaye","aay praman patra online apply"],"Income certificates are issued by the state revenue department. Apply on the state e-district portal or at the tehsil office with ID, address proof and income proof such as a salary slip or a self-declaration.","https://www.india.gov.in"],
+ ["Aadhaar","How to update mobile number in Aadhaar?",["aadhaar mobile number update","aadhar me mobile number change kaise kare"],"Mobile number updates need a visit to an Aadhaar Enrolment or Update Centre, where your biometrics are verified. You can book an appointment on the UIDAI website first.","https://uidai.gov.in"],
+ ["Aadhaar","How to link Aadhaar with PAN?",["aadhaar pan link kaise kare","pan aadhaar linking online"],"Log in to the Income Tax e-filing portal, open the Link Aadhaar option, enter your PAN and Aadhaar number and submit. A fee may apply, so check the current rules on the portal.","https://www.incometax.gov.in"],
+ ["Transport","How to apply for a learner licence?",["learner licence kaise banwaye","ll apply online"],"Apply on the Parivahan Sarathi portal: fill the form, upload age and address proof and a photo, pay the fee and take the learner test as your state allows.","https://parivahan.gov.in"],
+ ["Transport","How to pay a traffic challan online?",["pay traffic challan","challan payment kaise kare"],"Open the e-Challan portal, enter the challan number or vehicle number, check the details and pay online. Keep the payment receipt.","https://echallan.parivahan.gov.in"],
+ ["Transport","How to transfer vehicle ownership?",["vehicle transfer kaise kare","gaadi ka naam transfer"],"The seller and buyer apply on the Parivahan portal or at the RTO with the RC, insurance, ID proofs and the transfer forms. The RTO then updates the RC in the buyer's name.","https://parivahan.gov.in"],
+ ["Identity","How to renew a passport?",["passport renewal kaise kare","passport reissue online"],"Choose the re-issue option on the Passport Seva portal, fill in the form, pay the fee and book an appointment at a Passport Seva Kendra with your old passport.","https://www.passportindia.gov.in"],
+ ["Identity","How to create a DigiLocker account?",["digilocker account kaise banaye","digilocker sign up"],"Sign up on the DigiLocker website or app with your mobile number and Aadhaar, set a PIN, then fetch your issued documents such as Aadhaar, driving licence and marksheets.","https://www.digilocker.gov.in"],
+ ["Elections","How to correct details in the voter ID card?",["voter id correction kaise kare","voter id me naam sudhar"],"Submit Form 8 on the Voters' Service Portal to correct your name, age, address or photo, and upload the supporting proof. The Booth Level Officer verifies the request.","https://voters.eci.gov.in"],
+ ["Elections","How to download e-EPIC (digital voter ID)?",["e epic download","voter id card download online"],"Log in to the Voters' Service Portal with your registered mobile number, choose Download e-EPIC, verify the OTP and save the PDF.","https://voters.eci.gov.in"],
+ ["Welfare","How to check eligibility for Ayushman Bharat PM-JAY?",["ayushman card kaise banwaye","ayushman bharat eligibility check"],"Check your eligibility on the PM-JAY website, at a Common Service Centre or at the Ayushman Mitra desk of an empanelled hospital. Carry your Aadhaar and ration card. Helpline: 14555.","https://pmjay.gov.in"],
+ ["Welfare","How to register for PM-Kisan?",["pm kisan registration kaise kare","kisan samman nidhi apply"],"Register through the Farmers Corner on the PM-Kisan portal, a Common Service Centre or your state nodal officer, with Aadhaar, land records and bank account details.","https://pmkisan.gov.in"],
+ ["Welfare","How to register on e-Shram?",["e shram card kaise banwaye","eshram registration online"],"Unorganised workers aged 16 to 59 can register free on the e-Shram portal or at a CSC using Aadhaar, an Aadhaar-linked mobile number and a bank account.","https://eshram.gov.in"],
+ ["Welfare","How do pensioners submit a life certificate?",["jeevan pramaan kaise banaye","pension life certificate online"],"Pensioners can submit a digital life certificate through the Jeevan Pramaan app or portal using Aadhaar-based biometric authentication, or through a bank or post office.","https://jeevanpramaan.gov.in"],
+ ["Taxes and Money","How to file an income tax return?",["income tax return file","itr kaise bhare"],"Register or log in on the Income Tax e-filing portal with your PAN, choose the correct ITR form, fill in your income and deductions, submit and e-verify the return.","https://www.incometax.gov.in"],
+ ["Taxes and Money","How to check EPF balance?",["pf balance check kaise kare","epf passbook download"],"Log in to the EPFO Member Passbook portal with your activated UAN, or use the UMANG app, to see your balance and download the passbook.","https://www.epfindia.gov.in"],
+ ["Taxes and Money","How to register for GST?",["gst registration kaise kare","gst number apply online"],"On the GST portal choose New Registration, enter your PAN, mobile and email, verify with OTP, then fill the business details and upload documents. An application reference number is generated.","https://www.gst.gov.in"],
+ ["Grievances","How to file a public grievance on CPGRAMS?",["cpgrams complaint kaise kare","sarkari shikayat online"],"Register on the CPGRAMS portal, choose the department, describe the problem and submit. Keep the registration number to track the status.","https://pgportal.gov.in"],
+ ["Grievances","How to file an RTI application online?",["rti kaise file kare","rti online apply"],"For central government bodies, use the RTI Online portal: select the department, write your questions, pay the small fee online and submit. State RTI rules and portals differ.","https://rtionline.gov.in"],
+ ["Grievances","How to file an FIR?",["fir kaise darj kare","police complaint online"],"You can report a cognisable offence at any police station, which must register it and give you a free copy. Many states also accept online complaints on the state police portal.","https://www.india.gov.in"]
+];
+for (var m = 0; m < MORE.length; m++) {
+  faqs.push({ cat:MORE[m][0], q:MORE[m][1], variants:MORE[m][2], answer:MORE[m][3], source:MORE[m][4] });
+}
+
+var stopWords = ["how","to","for","a","an","the","is","of","in","my","i","can","do",
+                 "kaise","kya","ka","ki","ke","hai","kare","karna","me",
+                 "get","want","need","please","tell","about","what","where","which","mujhe","chahiye","batao","bataiye","karo","kar","hain","to","from","on"];
+
+var fixes = { aadhar:"aadhaar", adhar:"aadhaar", license:"licence", dl:"licence",
+              banwaye:"apply", banwana:"apply", banvaye:"apply", banaye:"apply", pasport:"passport", licence:"licence", licenses:"licence" };
+
+var threshold = 0.45;      
+var totalQuestions = 0;    
+var answered = 0;
+var lastResult = null;    
+
+function cleanText(text) {
+  text = text.toLowerCase();                       
+  text = text.replace(/[^a-z0-9 ]/g, " ");         
+  var words = text.split(" ");
+  var result = [];
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (w == "") continue;                         
+    if (fixes[w]) w = fixes[w];                   
+    if (stopWords.indexOf(w) != -1) continue;      
+    result.push(w);
+  }
+  return result;
+}
+function makeDocuments() {
+  var docs = [];                                   
+  for (var i = 0; i < faqs.length; i++) {
+    var sentences = [faqs[i].q].concat(faqs[i].variants);
+    for (var j = 0; j < sentences.length; j++) {
+      docs.push({ faqNumber:i, words:cleanText(sentences[j]) });
+    }
+  }
+  return docs;
+}
+
+function getIdf(word, docs) {
+  var count = 0;
+  for (var i = 0; i < docs.length; i++) {
+    if (docs[i].words.indexOf(word) != -1) count++;
+  }
+  if (count == 0) return 1 + Math.log(docs.length); 
+  return 1 + Math.log(docs.length / count);
+}
+
+function makeVector(words, docs) {
+  var vector = {};
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (!vector[w]) vector[w] = 0;
+    vector[w] = vector[w] + getIdf(w, docs);       
+  }
+  return vector;
+}
+function cosine(a, b) {
+  var dot = 0, lenA = 0, lenB = 0;
+  for (var w in a) {
+    lenA = lenA + a[w] * a[w];
+    if (b[w]) dot = dot + a[w] * b[w];
+  }
+  for (var w2 in b) lenB = lenB + b[w2] * b[w2];
+  if (lenA == 0 || lenB == 0) return 0;
+  return dot / (Math.sqrt(lenA) * Math.sqrt(lenB));
+}
+
+function findBestFaq(question) {
+  var docs = makeDocuments();
+  var qWords = cleanText(question);
+  var qVector = makeVector(qWords, docs);
+
+  var bestScore = [];                             
+  for (var i = 0; i < faqs.length; i++) bestScore.push(0);
+
+  for (var d = 0; d < docs.length; d++) {
+    var score = cosine(qVector, makeVector(docs[d].words, docs));
+    if (score > bestScore[docs[d].faqNumber]) bestScore[docs[d].faqNumber] = score;
+  }
+
+  var ranking = [];                                
+  for (var k = 0; k < faqs.length; k++) ranking.push({ faqNumber:k, score:bestScore[k] });
+  ranking.sort(function (x, y) { return y.score - x.score; });
+
+  return { question:question, words:qWords, ranking:ranking };
+}
+
+
+
+/* ---------- Page switching ---------- */
+function showPage(id) {
+  var pages = document.getElementsByClassName("page");
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove("show");
+  document.getElementById(id).classList.add("show");
+  var btns = document.querySelectorAll("#nav button");
+  var names = ["home", "chat", "faq", "how"];
+  for (var j = 0; j < btns.length; j++) btns[j].classList.toggle("active", names[j] == id);
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Chat ---------- */
+function safe(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function addMessage(who, html, extraClass) {
+  var box = document.getElementById("chatBox");
+  var row = document.createElement("div");
+  row.className = "row " + who;
+  row.innerHTML = '<div class="av">' + (who == "user" ? "You" : "CH") + '</div><div class="bubble ' + (extraClass || "") + '">' + html + '</div>';
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+  return row;
+}
+
+function sendQuestion() {
+  var input = document.getElementById("questionInput");
+  var q = input.value.trim();
+  if (q == "") return;
+  input.value = "";
+  askBot(q);
+}
+
+function askBot(question) {
+  showPage("chat");
+  addMessage("user", safe(question));
+  var typing = addMessage("bot", '<span class="typing"><span></span><span></span><span></span></span>');
+  setTimeout(function () {                         
+    typing.remove();
+    var result = findBestFaq(question);
+    var best = result.ranking[0];
+    var pct = Math.round(best.score * 100);
+    lastResult = result;
+    totalQuestions++;
+    if (best.score >= threshold) {
+      answered++;
+      var f = faqs[best.faqNumber];
+      addMessage("bot", safe(f.answer) + '<div class="meta"><span class="tag">' + pct + '% match</span>' +
+        '<span>' + f.cat + '</span><a target="_blank" rel="noopener" href="' + f.source + '">Official source</a></div>');
+    } else {
+      addMessage("bot", "I am not sure about this, so I will not guess and risk giving wrong information. " +
+        "Please call your state helpline or visit the nearest Common Service Centre." +
+        '<div class="meta"><span class="tag low">' + pct + '% match</span><span>below the ' + Math.round(threshold * 100) + '% needed</span></div>', "warn");
+    }
+    updateSummary();
+    showLiveSteps();
+  }, 600);
+}
+
+function updateSummary() {
+  document.getElementById("sTotal").innerText = totalQuestions;
+  document.getElementById("sAns").innerText = answered;
+  document.getElementById("sFall").innerText = totalQuestions - answered;
+  document.getElementById("sThr").innerText = Math.round(threshold * 100) + "%";
+}
+
+/* ---------- Home ---------- */
+function buildHome() {
+  var html = "";
+  var withSource = 0;                              
+  for (var k = 0; k < faqs.length; k++) if (faqs[k].source) withSource++;
+  for (var i = 0; i < categories.length; i++) {
+    var count = 0;
+    for (var j = 0; j < faqs.length; j++) if (faqs[j].cat == categories[i].name) count++;
+    html += '<div class="card cat" onclick="openCategory(\'' + categories[i].name + '\')"><div class="ic">' + categories[i].icon +
+            '</div><b>' + categories[i].name + '</b><small>' + count + ' questions</small></div>';
+  }
+  document.getElementById("catCards").innerHTML = html;
+  document.getElementById("homeStats").innerHTML =
+    '<div class="card stat"><b>' + faqs.length + '</b><small>FAQs in the knowledge base</small></div>' +
+    '<div class="card stat"><b>' + categories.length + '</b><small>Categories</small></div>' +
+    '<div class="card stat"><b>2</b><small>Languages (English + Hinglish)</small></div>' +
+    '<div class="card stat"><b>' + withSource + '</b><small>FAQs with an official source link</small></div>';
+}
+
+/* ---------- FAQ browser ---------- */
+var selectedCat = "All";
+function openCategory(name) { selectedCat = name; showPage("faq"); buildFaqChips(); showFaqs(); }
+
+function buildFaqChips() {
+  var html = '<button class="chip ' + (selectedCat == "All" ? "on" : "") + '" onclick="selectedCat=\'All\';buildFaqChips();showFaqs()">All</button>';
+  for (var i = 0; i < categories.length; i++) {
+    var n = categories[i].name;
+    html += '<button class="chip ' + (selectedCat == n ? "on" : "") + '" onclick="selectedCat=\'' + n + '\';buildFaqChips();showFaqs()">' + n + '</button>';
+  }
+  document.getElementById("faqCats").innerHTML = html;
+}
+
+function showFaqs() {
+  var text = document.getElementById("faqSearch").value.toLowerCase();
+  var html = "";
+  for (var i = 0; i < faqs.length; i++) {
+    var f = faqs[i];
+    if (selectedCat != "All" && f.cat != selectedCat) continue;
+    if (text != "" && (f.q + " " + f.variants.join(" ")).toLowerCase().indexOf(text) == -1) continue;
+    html += '<details><summary>' + f.q + '</summary><p>' + f.answer + '</p><div class="meta"><span class="tag">' + f.cat +
+            '</span><a target="_blank" rel="noopener" href="' + f.source + '">Official source</a></div></details>';
+  }
+  document.getElementById("faqList").innerHTML = html || '<div class="card">No FAQs found.</div>';
+}
+
+/* ---------- How it works ---------- */
+function showLiveSteps() {
+  if (lastResult == null) return;
+  var r = lastResult, ok = r.ranking[0].score >= threshold;
+  var html = "<b>Your last question:</b> " + safe(r.question) +
+    "<p><b>Step 1 - cleaned words:</b> " + (r.words.length ? r.words.map(function (w) { return "<code>" + w + "</code>"; }).join(" ") : "(nothing left)") + "</p>" +
+    "<p><b>Steps 2 and 3 - top 3 matches:</b></p><table><tr><th>#</th><th>FAQ</th><th>Score</th><th></th></tr>";
+  for (var i = 0; i < 3; i++) {
+    var it = r.ranking[i];
+    html += "<tr><td>" + (i + 1) + "</td><td>" + faqs[it.faqNumber].q + "</td><td>" + it.score.toFixed(2) +
+            '</td><td><div class="bar"><i style="width:' + Math.round(it.score * 100) + '%"></i></div></td></tr>';
+  }
+  html += "</table><p><b>Step 4 - decision:</b> " + r.ranking[0].score.toFixed(2) + (ok ? " is at or above " : " is below ") + threshold.toFixed(2) +
+          " &rarr; " + (ok ? '<span class="tag">show answer</span>' : '<span class="tag low">fallback</span>') + "</p>";
+  document.getElementById("liveSteps").innerHTML = html;
+}
+
+function changeThreshold() {
+  threshold = Number(document.getElementById("thr").value);
+  document.getElementById("thrText").innerText = threshold.toFixed(2);
+  updateSummary();
+  showLiveSteps();
+}
+
+
+/* ---------- Theme (light / dark) ---------- */
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeBtn").innerText = (t == "dark") ? "Light mode" : "Dark mode";
+  try { localStorage.setItem("chb-theme", t); } catch (e) {}
+}
+function toggleTheme() { applyTheme(document.documentElement.getAttribute("data-theme") == "dark" ? "light" : "dark"); }
+var savedTheme = "light";
+try { savedTheme = localStorage.getItem("chb-theme") || "light"; } catch (e) {}
+applyTheme(savedTheme);
+
+/* ---------- Start ---------- */
+document.getElementById("questionInput").addEventListener("keydown", function (e) { if (e.key == "Enter") sendQuestion(); });
+var hints = ["birth certificate kaise banwaye", "aadhaar mobile number update", "pay traffic challan", "income tax return file", "weather today"];
+for (var h = 0; h < hints.length; h++) {
+  document.getElementById("suggest").innerHTML += '<button class="chip" onclick="askBot(\'' + hints[h] + '\')">' + hints[h] + '</button>';
+}
+addMessage("bot", "Namaste! I can help with certificates, Aadhaar, licences, PAN, passport, voter ID, welfare schemes, taxes and grievances. English or Hinglish both work.");
+buildHome(); buildFaqChips(); showFaqs(); updateSummary();
+</script>
+</body>
+</html>
