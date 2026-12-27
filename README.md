@@ -6,10 +6,6 @@ in English or Hinglish. It compares the question with a list of FAQs using
 TF-IDF and cosine similarity, shows the best answer only when it is confident,
 and otherwise refuses to guess and points the user to a helpline.
 
-Course: CAP205 - Project Based Learning in Computer Applications, Section D1P2501
-Problem statement: SCA2701-089 (AI Bot for Public Queries)
-Mentor: Dr. Jasleen Kaur Paintal, Lovely Professional University
-
 ## Features
 - Chat page with English and Hinglish questions
 - Match percentage and official source link on every answer
