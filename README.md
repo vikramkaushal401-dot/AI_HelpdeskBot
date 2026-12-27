@@ -36,11 +36,11 @@ Planned for next semester: Flask, SQLite, Sentence-BERT.
 ## Team
 | Name | Registration No. | Role |
 |---|---|---|
-| Abhishek Kumar Baitha | 12513048 | Chat logic |
-| Piyush Gautam | 12515252 | UI and layout |
-| Vikram Kaushal | 12516121 | Matching engine |
-| Kunal Vats | 12522254 | FAQ content |
-| Mir Ryyan | 12525464 | "How it works" page, testing and demo |
+| Abhishek Kumar Baitha | Chat logic |
+| Piyush Gautam | UI and layout |
+| Vikram Kaushal | Matching engine |
+| Kunal Vats | FAQ content |
+| Mir Ryyan | "How it works" page, testing and demo |
 
 ## Status
 - Done: frontend prototype with in-browser TF-IDF matching
